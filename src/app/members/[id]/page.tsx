@@ -31,8 +31,8 @@ function formatSize(bytes: number): string {
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium text-slate-900">{value || "—"}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-fg">{value || "—"}</dd>
     </div>
   );
 }
@@ -141,10 +141,10 @@ function MemberDetailBody({ id }: { id: number }) {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-fg">
             {member.firstName} {member.lastName}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">{member.memberNo}</p>
+          <p className="mt-1 text-sm text-muted">{member.memberNo}</p>
         </div>
         <Badge value={member.kycStatus} />
       </div>
@@ -154,7 +154,7 @@ function MemberDetailBody({ id }: { id: number }) {
       )}
 
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-slate-900">Profile</h2>
+        <h2 className="text-base font-semibold text-fg">Profile</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
           <Detail label="Date of birth" value={member.dateOfBirth} />
           <Detail label="BVN" value={member.bvnMasked} />
@@ -164,19 +164,19 @@ function MemberDetailBody({ id }: { id: number }) {
       </Card>
 
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-slate-900">Documents</h2>
+        <h2 className="text-base font-semibold text-fg">Documents</h2>
         {docs.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No documents uploaded.</p>
+          <p className="mt-4 text-sm text-muted">No documents uploaded.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-100">
+          <ul className="mt-4 divide-y divide-border">
             {docs.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-900">
+                  <p className="truncate text-sm font-medium text-fg">
                     {TYPE_LABELS[doc.type]} ·{" "}
-                    <span className="font-normal text-slate-600">{doc.originalName}</span>
+                    <span className="font-normal text-muted">{doc.originalName}</span>
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {formatSize(doc.sizeBytes)} · {new Date(doc.uploadedAt).toLocaleString()}
                   </p>
                 </div>
@@ -190,18 +190,18 @@ function MemberDetailBody({ id }: { id: number }) {
       </Card>
 
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-slate-900">KYC decision</h2>
+        <h2 className="text-base font-semibold text-fg">KYC decision</h2>
         {actionError && (
           <div className="mt-4">
             <Alert tone="error">{actionError}</Alert>
           </div>
         )}
         {!pending ? (
-          <p className="mt-4 text-sm text-slate-500">
+          <p className="mt-4 text-sm text-muted">
             This member&apos;s KYC has already been {member.kycStatus.toLowerCase()}.
           </p>
         ) : !isAdmin ? (
-          <p className="mt-4 text-sm text-slate-500">Only an administrator can decide KYC.</p>
+          <p className="mt-4 text-sm text-muted">Only an administrator can decide KYC.</p>
         ) : (
           <div className="mt-4 space-y-5">
             <form onSubmit={(e) => decide("reject", e)} className="space-y-3">
