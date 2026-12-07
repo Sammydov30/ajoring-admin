@@ -1,9 +1,11 @@
-// Typed client for the AjoRing API. One place that knows the wire format:
-// the base URL, the JSON shape, and how the backend reports errors (RFC 9457
-// ProblemDetail with a stable `code`). UI code calls these functions, never fetch.
+// Typed client for the AjoRing API, staff (admin-panel) surface. One place that
+// knows the wire format: base URL, JSON shapes, and the RFC 9457 ProblemDetail
+// error body with a stable `code`. UI code calls these functions, never fetch.
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
+
+// --- Wire types (mirror the backend DTOs) ---
 
 export interface TokenResponse {
   accessToken: string;
@@ -19,6 +21,49 @@ export interface UserResponse {
   status: string;
   roles: string[];
   createdAt: string;
+}
+
+export type KycStatus = "PENDING" | "APPROVED" | "REJECTED";
+export const KYC_STATUSES: KycStatus[] = ["PENDING", "APPROVED", "REJECTED"];
+
+export type KycDocumentType =
+  | "NATIONAL_ID"
+  | "PASSPORT"
+  | "DRIVERS_LICENSE"
+  | "UTILITY_BILL"
+  | "PHOTO";
+
+export interface MemberResponse {
+  id: number;
+  memberNo: string;
+  userId: number;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string | null;
+  address: string | null;
+  bvnMasked: string | null;
+  kycStatus: KycStatus;
+  rejectionReason: string | null;
+  reviewedBy: number | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface KycDocumentResponse {
+  id: number;
+  type: KycDocumentType;
+  originalName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
 
 /** Mirrors the backend error body. UI switches on `code`, never on `detail`. */
@@ -44,6 +89,11 @@ interface RequestOptions {
   accessToken?: string | null;
 }
 
+async function parseError(response: Response, data: unknown): Promise<never> {
+  const d = (data ?? {}) as { code?: string; detail?: string; errors?: Record<string, string> };
+  throw new ApiError(response.status, d.code ?? "UNKNOWN", d.detail ?? response.statusText, d.errors);
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, accessToken } = options;
 
@@ -66,25 +116,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
-
-  if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      data?.code ?? "UNKNOWN",
-      data?.detail ?? response.statusText,
-      data?.errors,
-    );
-  }
+  if (!response.ok) await parseError(response, data);
   return data as T;
 }
 
 export const authApi = {
-  register: (email: string, password: string, phone?: string) =>
-    request<UserResponse>("/auth/register", {
-      method: "POST",
-      body: { email, password, phone: phone || undefined },
-    }),
-
   login: (email: string, password: string) =>
     request<TokenResponse>("/auth/login", { method: "POST", body: { email, password } }),
 
@@ -102,4 +138,54 @@ export const authApi = {
       accessToken,
       body: { currentPassword, newPassword },
     }),
+
+  requestPasswordReset: (email: string) =>
+    request<void>("/auth/password-reset/request", { method: "POST", body: { email } }),
+
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    request<void>("/auth/password-reset/confirm", {
+      method: "POST",
+      body: { token, newPassword },
+    }),
+};
+
+export const staffApi = {
+  listMembers: (accessToken: string, status: KycStatus | null, page: number) => {
+    const params = new URLSearchParams({ page: String(page), size: "20", sort: "createdAt,desc" });
+    if (status) params.set("status", status);
+    return request<PageResponse<MemberResponse>>(`/members?${params.toString()}`, { accessToken });
+  },
+
+  getMember: (accessToken: string, id: number) =>
+    request<MemberResponse>(`/members/${id}`, { accessToken }),
+
+  approve: (accessToken: string, id: number) =>
+    request<MemberResponse>(`/members/${id}/approval`, { method: "POST", accessToken }),
+
+  reject: (accessToken: string, id: number, reason: string) =>
+    request<MemberResponse>(`/members/${id}/rejection`, {
+      method: "POST",
+      accessToken,
+      body: { reason },
+    }),
+
+  listDocuments: (accessToken: string, memberId: number) =>
+    request<KycDocumentResponse[]>(`/members/${memberId}/kyc-documents`, { accessToken }),
+
+  downloadDocument: async (accessToken: string, memberId: number, documentId: number): Promise<Blob> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${API_BASE_URL}/members/${memberId}/kyc-documents/${documentId}/content`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+    } catch {
+      throw new ApiError(0, "NETWORK_ERROR", "Could not reach the server. Is the API running?");
+    }
+    if (!response.ok) {
+      const text = await response.text();
+      await parseError(response, text ? JSON.parse(text) : null);
+    }
+    return response.blob();
+  },
 };

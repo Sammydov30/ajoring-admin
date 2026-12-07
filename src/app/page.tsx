@@ -1,5 +1,18 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { PageLoader } from "@/components/ui";
 
 export default function Home() {
-  redirect("/dashboard");
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+    router.replace(user ? "/members" : "/login");
+  }, [user, loading, router]);
+
+  return <PageLoader />;
 }
