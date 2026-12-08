@@ -237,6 +237,42 @@ export const staffApi = {
 
   disburseLoan: (accessToken: string, id: number, idempotencyKey: string) =>
     request<LoanResponse>(`/loans/${id}/disburse`, { method: "POST", accessToken, idempotencyKey }),
+
+  // --- reports & audit (milestone 6) ---
+
+  trialBalance: (accessToken: string) =>
+    request<TrialBalanceResponse>("/reports/trial-balance", { accessToken }),
+
+  memberPortfolio: (accessToken: string) =>
+    request<MemberPortfolioReport>("/reports/members", { accessToken }),
+
+  loanPortfolio: (accessToken: string) =>
+    request<LoanPortfolioReport>("/reports/loans", { accessToken }),
+
+  listAudit: (accessToken: string, filters: AuditFilters, page: number) => {
+    const params = new URLSearchParams({ page: String(page), size: "20", sort: "createdAt,desc" });
+    if (filters.action) params.set("action", filters.action);
+    if (filters.entityType) params.set("entityType", filters.entityType);
+    if (filters.actorUserId) params.set("actorUserId", String(filters.actorUserId));
+    return request<PageResponse<AuditLogResponse>>(`/audit?${params.toString()}`, { accessToken });
+  },
+
+  /** Downloads a report as CSV (trial-balance, members or loans). */
+  downloadReportCsv: async (accessToken: string, name: ReportCsv): Promise<Blob> => {
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}/reports/${name}.csv`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    } catch {
+      throw new ApiError(0, "NETWORK_ERROR", "Could not reach the server. Is the API running?");
+    }
+    if (!response.ok) {
+      const text = await response.text();
+      await parseError(response, text ? JSON.parse(text) : null);
+    }
+    return response.blob();
+  },
 };
 
 // --- Accounts & ledger wire types ---
@@ -330,3 +366,67 @@ export interface LoanResponse {
   createdAt: string;
   schedule: LoanInstallment[];
 }
+
+// --- Reports & audit wire types (milestone 6) ---
+
+export interface TrialBalanceRow {
+  account: string;
+  generalLedger: boolean;
+  debit: number;
+  credit: number;
+}
+
+export interface TrialBalanceResponse {
+  lines: TrialBalanceRow[];
+  totalDebit: number;
+  totalCredit: number;
+  balanced: boolean;
+  generatedAt: string;
+}
+
+export interface MemberPortfolioReport {
+  totalMembers: number;
+  pendingKyc: number;
+  approvedKyc: number;
+  rejectedKyc: number;
+  totalSavings: number;
+  totalShares: number;
+  generatedAt: string;
+}
+
+export interface LoanStatusTotals {
+  status: LoanStatus;
+  count: number;
+  outstandingPrincipal: number;
+  outstandingInterest: number;
+}
+
+export interface LoanPortfolioReport {
+  byStatus: LoanStatusTotals[];
+  totalLoans: number;
+  principalDisbursed: number;
+  outstandingPrincipal: number;
+  outstandingInterest: number;
+  generatedAt: string;
+}
+
+export interface AuditLogResponse {
+  id: number;
+  actorUserId: number | null;
+  action: string;
+  entityType: string;
+  entityId: number | null;
+  beforeState: string | null;
+  afterState: string | null;
+  ip: string | null;
+  requestId: string | null;
+  createdAt: string;
+}
+
+export interface AuditFilters {
+  action?: string;
+  entityType?: string;
+  actorUserId?: number;
+}
+
+export type ReportCsv = "trial-balance" | "members" | "loans";

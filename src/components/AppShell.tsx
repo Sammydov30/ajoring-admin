@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Users, Landmark, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { Users, Landmark, BarChart3, ScrollText, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { BrandMark } from "@/components/BrandMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,14 +18,18 @@ import { Alert, PageLoader } from "@/components/ui";
 const STAFF_ROLES = ["TELLER", "LOAN_OFFICER", "ADMIN", "AUDITOR"];
 
 interface NavItem {
-  href: "/members" | "/loans" | "/settings";
+  href: "/members" | "/loans" | "/reports" | "/audit" | "/settings";
   label: string;
   icon: LucideIcon;
+  /** When set, the item shows only for a user holding one of these roles. */
+  requires?: string[];
 }
 
 const NAV: NavItem[] = [
   { href: "/members", label: "Members", icon: Users },
   { href: "/loans", label: "Loans", icon: Landmark },
+  { href: "/reports", label: "Reports", icon: BarChart3, requires: ["ADMIN", "AUDITOR"] },
+  { href: "/audit", label: "Audit", icon: ScrollText, requires: ["ADMIN", "AUDITOR"] },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -37,10 +41,19 @@ function initials(email: string): string {
   return email.slice(0, 2).toUpperCase();
 }
 
-function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function NavLinks({
+  pathname,
+  roles,
+  onNavigate,
+}: {
+  pathname: string;
+  roles: string[];
+  onNavigate?: () => void;
+}) {
+  const items = NAV.filter((n) => !n.requires || n.requires.some((r) => roles.includes(r)));
   return (
     <nav className="flex flex-col gap-1">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);
         return (
           <Link
@@ -118,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
         <div className="flex-1 overflow-y-auto p-3">
-          <NavLinks pathname={pathname} />
+          <NavLinks pathname={pathname} roles={user.roles} />
         </div>
         <div className="border-t border-border p-3">
           <UserCard email={user.email} role={primaryRole} onSignOut={signOut} />
@@ -147,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-3">
-              <NavLinks pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
+              <NavLinks pathname={pathname} roles={user.roles} onNavigate={() => setDrawerOpen(false)} />
             </div>
             <div className="border-t border-border p-3">
               <UserCard email={user.email} role={primaryRole} onSignOut={signOut} />
