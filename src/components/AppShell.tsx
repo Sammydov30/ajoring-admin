@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Users, Landmark, BarChart3, ScrollText, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { Users, Landmark, BarChart3, ScrollText, SlidersHorizontal, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { BrandMark } from "@/components/BrandMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,7 +18,7 @@ import { Alert, PageLoader } from "@/components/ui";
 const STAFF_ROLES = ["TELLER", "LOAN_OFFICER", "ADMIN", "AUDITOR"];
 
 interface NavItem {
-  href: "/members" | "/loans" | "/reports" | "/audit" | "/settings";
+  href: "/members" | "/loans" | "/reports" | "/audit" | "/config" | "/settings";
   label: string;
   icon: LucideIcon;
   /** When set, the item shows only for a user holding one of these roles. */
@@ -30,6 +30,7 @@ const NAV: NavItem[] = [
   { href: "/loans", label: "Loans", icon: Landmark },
   { href: "/reports", label: "Reports", icon: BarChart3, requires: ["ADMIN", "AUDITOR"] },
   { href: "/audit", label: "Audit", icon: ScrollText, requires: ["ADMIN", "AUDITOR"] },
+  { href: "/config", label: "Configuration", icon: SlidersHorizontal, requires: ["ADMIN"] },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

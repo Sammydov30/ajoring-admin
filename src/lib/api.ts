@@ -257,6 +257,17 @@ export const staffApi = {
     return request<PageResponse<AuditLogResponse>>(`/audit?${params.toString()}`, { accessToken });
   },
 
+  // --- settings (runtime config) ---
+
+  listSettings: (accessToken: string) => request<AppSetting[]>("/settings", { accessToken }),
+
+  updateSetting: (accessToken: string, key: string, value: string) =>
+    request<AppSetting>(`/settings/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      accessToken,
+      body: { value },
+    }),
+
   /** Downloads a report as CSV (trial-balance, members or loans). */
   downloadReportCsv: async (accessToken: string, name: ReportCsv): Promise<Blob> => {
     let response: Response;
@@ -430,3 +441,15 @@ export interface AuditFilters {
 }
 
 export type ReportCsv = "trial-balance" | "members" | "loans";
+
+// --- Settings wire types ---
+
+export type SettingType = "STRING" | "BOOLEAN" | "INTEGER" | "DECIMAL";
+
+export interface AppSetting {
+  key: string;
+  value: string;
+  type: SettingType;
+  description: string;
+  allowedValues: string[];
+}
