@@ -252,6 +252,14 @@ export const staffApi = {
   rejectWithdrawal: (accessToken: string, id: number, reason: string) =>
     request<WithdrawalResponse>(`/withdrawals/${id}/reject`, { method: "POST", accessToken, body: { reason } }),
 
+  // --- broadcasts (member messaging) ---
+
+  listBroadcasts: (accessToken: string, page = 0) =>
+    request<PageResponse<BroadcastResponse>>(`/broadcasts?page=${page}&size=20`, { accessToken }),
+
+  sendBroadcast: (accessToken: string, input: CreateBroadcastInput) =>
+    request<BroadcastResponse>("/broadcasts", { method: "POST", accessToken, body: input }),
+
   // --- reports & audit (milestone 6) ---
 
   trialBalance: (accessToken: string) =>
@@ -477,6 +485,31 @@ export interface AuditFilters {
 }
 
 export type ReportCsv = "trial-balance" | "members" | "loans";
+
+// --- Broadcast wire types (member messaging) ---
+
+export type NotificationCategory = "SYSTEM" | "ANNOUNCEMENT" | "ACCOUNT" | "TRANSACTION" | "LOAN";
+export type BroadcastAudience = "ALL_MEMBERS" | "ALL_USERS";
+
+export const BROADCAST_CATEGORIES: NotificationCategory[] = ["ANNOUNCEMENT", "SYSTEM"];
+export const BROADCAST_AUDIENCES: BroadcastAudience[] = ["ALL_MEMBERS", "ALL_USERS"];
+
+export interface CreateBroadcastInput {
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  audience: BroadcastAudience;
+}
+
+export interface BroadcastResponse {
+  id: number;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  audience: BroadcastAudience;
+  recipientCount: number;
+  createdAt: string;
+}
 
 // --- Settings wire types ---
 
