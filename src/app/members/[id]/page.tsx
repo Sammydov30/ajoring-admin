@@ -2,17 +2,30 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  PiggyBank,
+  Wallet,
+  Landmark,
+  ReceiptText,
+} from "lucide-react";
 import {
   staffApi,
+  type AccountResponse,
+  type AccountType,
   type KycDocumentResponse,
   type KycDocumentType,
   type MemberResponse,
+  type StatementLine,
+  type TransactionReceipt,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { toFormError } from "@/lib/errors";
 import { AppShell } from "@/components/AppShell";
-import { Alert, Badge, Button, Card, Field, PageLoader, Spinner, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Field, IconChip, Input, PageLoader, Spinner, Textarea } from "@/components/ui";
+import { accountNo as fmtNo, dateTime, naira } from "@/lib/format";
 
 const TYPE_LABELS: Record<KycDocumentType, string> = {
   NATIONAL_ID: "National ID",
@@ -189,6 +202,8 @@ function MemberDetailBody({ id }: { id: number }) {
         )}
       </Card>
 
+      <MemberAccounts memberId={id} />
+
       <Card className="p-6">
         <h2 className="text-base font-semibold text-fg">KYC decision</h2>
         {actionError && (
@@ -231,6 +246,311 @@ function MemberDetailBody({ id }: { id: number }) {
         )}
       </Card>
     </div>
+  );
+}
+
+const TYPE_ICON: Record<AccountType, typeof Wallet> = {
+  SAVINGS: PiggyBank,
+  SHARES: Wallet,
+  LOAN: Landmark,
+};
+
+/** Teller view of a member's accounts: balances, deposit/withdraw and statement. */
+function MemberAccounts({ memberId }: { memberId: number }) {
+  const { authFetch, user } = useAuth();
+  const canTransact = !!user?.roles.some((r) => r === "TELLER" || r === "ADMIN");
+  const [accounts, setAccounts] = useState<AccountResponse[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+
+  const fetchAccounts = useCallback(
+    () => authFetch((t) => staffApi.listMemberAccounts(t, memberId)),
+    [authFetch, memberId],
+  );
+
+  const reload = useCallback(async () => {
+    try {
+      const page = await fetchAccounts();
+      setAccounts(page.content);
+      setError("");
+    } catch (err) {
+      setError(toFormError(err).message);
+    } finally {
+      setLoaded(true);
+    }
+  }, [fetchAccounts]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const page = await fetchAccounts();
+        if (active) {
+          setAccounts(page.content);
+          setError("");
+        }
+      } catch (err) {
+        if (active) setError(toFormError(err).message);
+      } finally {
+        if (active) setLoaded(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchAccounts]);
+
+  return (
+    <Card className="p-6">
+      <h2 className="text-base font-semibold text-fg">Accounts</h2>
+      {!loaded ? (
+        <div className="flex justify-center py-8">
+          <Spinner className="h-6 w-6 text-brand-700" />
+        </div>
+      ) : error ? (
+        <div className="mt-4">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      ) : accounts.length === 0 ? (
+        <p className="mt-4 text-sm text-muted">This member has no accounts yet.</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {accounts.map((a) => (
+            <AccountManager key={a.id} account={a} canTransact={canTransact} onChanged={reload} />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function AccountManager({
+  account,
+  canTransact,
+  onChanged,
+}: {
+  account: AccountResponse;
+  canTransact: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const Icon = TYPE_ICON[account.type];
+  const [open, setOpen] = useState<"deposit" | "withdrawal" | "statement" | null>(null);
+  const tellable = canTransact && account.type !== "LOAN" && account.status === "ACTIVE";
+
+  return (
+    <div className="rounded-xl border border-border bg-surface-2/40 p-4">
+      <div className="flex items-center gap-3">
+        <IconChip icon={Icon} tone="brand" className="h-10 w-10" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-fg">
+            {account.type.charAt(0) + account.type.slice(1).toLowerCase()}{" "}
+            <span className="tabular font-normal text-muted">· {fmtNo(account.accountNo)}</span>
+          </p>
+          <p className="tabular text-lg font-extrabold text-fg">{naira(account.balance)}</p>
+        </div>
+        <Badge value={account.status} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {tellable && (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setOpen(open === "deposit" ? null : "deposit")}
+            >
+              <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+              Deposit
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setOpen(open === "withdrawal" ? null : "withdrawal")}
+            >
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              Withdraw
+            </Button>
+          </>
+        )}
+        <Button variant="ghost" onClick={() => setOpen(open === "statement" ? null : "statement")}>
+          <ReceiptText className="h-4 w-4" aria-hidden="true" />
+          Statement
+        </Button>
+      </div>
+      {(open === "deposit" || open === "withdrawal") && (
+        <TellerForm
+          kind={open}
+          accountId={account.id}
+          onDone={async () => {
+            setOpen(null);
+            await onChanged();
+          }}
+        />
+      )}
+      {open === "statement" && <MiniStatement accountId={account.id} />}
+    </div>
+  );
+}
+
+function TellerForm({
+  kind,
+  accountId,
+  onDone,
+}: {
+  kind: "deposit" | "withdrawal";
+  accountId: number;
+  onDone: () => Promise<void>;
+}) {
+  const { authFetch } = useAuth();
+  const [amount, setAmount] = useState("");
+  const [narration, setNarration] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState<TransactionReceipt | null>(null);
+  const idemRef = useRef<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setReceipt(null);
+    if (!idemRef.current) idemRef.current = crypto.randomUUID();
+    try {
+      const amt = Number(amount);
+      const narr = narration.trim() || null;
+      const key = idemRef.current;
+      const r =
+        kind === "deposit"
+          ? await authFetch((t) => staffApi.deposit(t, accountId, amt, narr, key))
+          : await authFetch((t) => staffApi.withdraw(t, accountId, amt, narr, key));
+      setReceipt(r);
+      idemRef.current = null;
+      setAmount("");
+      setNarration("");
+      await onDone();
+    } catch (err) {
+      setError(toFormError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3 border-t border-border pt-3">
+      <div className="min-w-32 flex-1">
+        <Field label={`${kind === "deposit" ? "Deposit" : "Withdraw"} amount (₦)`} htmlFor={`amt-${accountId}-${kind}`}>
+          <Input
+            id={`amt-${accountId}-${kind}`}
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </Field>
+      </div>
+      <div className="min-w-40 flex-[2]">
+        <Field label="Narration (optional)" htmlFor={`narr-${accountId}-${kind}`}>
+          <Input
+            id={`narr-${accountId}-${kind}`}
+            value={narration}
+            onChange={(e) => setNarration(e.target.value)}
+            maxLength={255}
+          />
+        </Field>
+      </div>
+      <Button type="submit" variant={kind === "withdrawal" ? "danger" : "primary"} loading={busy}>
+        {kind === "deposit" ? "Deposit" : "Withdraw"}
+      </Button>
+      {error && (
+        <div className="w-full">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      )}
+      {receipt && (
+        <div className="w-full">
+          <Alert tone="success">
+            {kind === "deposit" ? "Deposited" : "Withdrew"} {naira(receipt.amount)}. New balance{" "}
+            {naira(receipt.balance)} · ref <span className="tabular font-semibold">{receipt.reference}</span>.
+          </Alert>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function MiniStatement({ accountId }: { accountId: number }) {
+  const { authFetch } = useAuth();
+  const [lines, setLines] = useState<StatementLine[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchLines = useCallback(
+    () => authFetch((t) => staffApi.statement(t, accountId, 0, 10)),
+    [authFetch, accountId],
+  );
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetchLines();
+        if (active) {
+          setLines(res.content);
+          setError("");
+        }
+      } catch {
+        if (active) setError("Could not load the statement.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchLines]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center border-t border-border py-6">
+        <Spinner className="h-5 w-5 text-brand-700" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="mt-3 border-t border-border pt-3">
+        <Alert tone="error">{error}</Alert>
+      </div>
+    );
+  }
+  if (lines.length === 0) {
+    return <p className="mt-3 border-t border-border pt-3 text-sm text-muted">No transactions yet.</p>;
+  }
+  return (
+    <ul className="mt-3 divide-y divide-border border-t border-border">
+      {lines.map((l) => {
+        const credit = l.direction === "CREDIT";
+        return (
+          <li key={l.reference} className="flex items-center gap-3 py-2.5">
+            <IconChip
+              icon={credit ? ArrowDownLeft : ArrowUpRight}
+              tone={credit ? "emerald" : "red"}
+              className="h-8 w-8"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-fg">
+                {l.narration || l.type.charAt(0) + l.type.slice(1).toLowerCase()}
+              </p>
+              <p className="tabular text-xs text-muted">{dateTime(l.postedAt)}</p>
+            </div>
+            <p className={`tabular text-sm font-bold ${credit ? "text-emerald-600 dark:text-emerald-400" : "text-fg"}`}>
+              {credit ? "+" : "−"}
+              {naira(l.amount)}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

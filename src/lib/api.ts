@@ -87,6 +87,8 @@ interface RequestOptions {
   method?: string;
   body?: unknown;
   accessToken?: string | null;
+  /** Sent as the Idempotency-Key header so a retried write runs exactly once. */
+  idempotencyKey?: string;
 }
 
 async function parseError(response: Response, data: unknown): Promise<never> {
@@ -95,11 +97,12 @@ async function parseError(response: Response, data: unknown): Promise<never> {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, accessToken } = options;
+  const { method = "GET", body, accessToken, idempotencyKey } = options;
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
   let response: Response;
   try {
@@ -188,4 +191,142 @@ export const staffApi = {
     }
     return response.blob();
   },
+
+  // --- accounts & teller (milestones 3–4) ---
+
+  listMemberAccounts: (accessToken: string, memberId: number) =>
+    request<PageResponse<AccountResponse>>(`/accounts/member/${memberId}`, { accessToken }),
+
+  statement: (accessToken: string, accountId: number, page = 0, size = 10) =>
+    request<PageResponse<StatementLine>>(`/accounts/${accountId}/statement?page=${page}&size=${size}`, {
+      accessToken,
+    }),
+
+  deposit: (accessToken: string, accountId: number, amount: number, narration: string | null, idempotencyKey: string) =>
+    request<TransactionReceipt>(`/accounts/${accountId}/deposit`, {
+      method: "POST",
+      accessToken,
+      body: { amount, narration },
+      idempotencyKey,
+    }),
+
+  withdraw: (accessToken: string, accountId: number, amount: number, narration: string | null, idempotencyKey: string) =>
+    request<TransactionReceipt>(`/accounts/${accountId}/withdrawal`, {
+      method: "POST",
+      accessToken,
+      body: { amount, narration },
+      idempotencyKey,
+    }),
+
+  // --- loans (milestone 5) ---
+
+  listLoans: (accessToken: string, status: LoanStatus | null, page: number) => {
+    const params = new URLSearchParams({ page: String(page), size: "20" });
+    if (status) params.set("status", status);
+    return request<PageResponse<LoanResponse>>(`/loans/all?${params.toString()}`, { accessToken });
+  },
+
+  getLoan: (accessToken: string, id: number) =>
+    request<LoanResponse>(`/loans/${id}`, { accessToken }),
+
+  approveLoan: (accessToken: string, id: number) =>
+    request<LoanResponse>(`/loans/${id}/approve`, { method: "POST", accessToken }),
+
+  rejectLoan: (accessToken: string, id: number, reason: string) =>
+    request<LoanResponse>(`/loans/${id}/reject`, { method: "POST", accessToken, body: { reason } }),
+
+  disburseLoan: (accessToken: string, id: number, idempotencyKey: string) =>
+    request<LoanResponse>(`/loans/${id}/disburse`, { method: "POST", accessToken, idempotencyKey }),
 };
+
+// --- Accounts & ledger wire types ---
+
+export type AccountType = "SAVINGS" | "SHARES" | "LOAN";
+export type AccountStatus = "ACTIVE" | "FROZEN" | "CLOSED";
+export type LedgerDirection = "DEBIT" | "CREDIT";
+export type TransferType =
+  | "DEPOSIT"
+  | "WITHDRAWAL"
+  | "TRANSFER"
+  | "LOAN_DISBURSEMENT"
+  | "REPAYMENT"
+  | "REVERSAL";
+
+export interface AccountResponse {
+  id: number;
+  accountNo: string;
+  type: AccountType;
+  currency: string;
+  balance: number;
+  status: AccountStatus;
+  createdAt: string;
+}
+
+export interface StatementLine {
+  reference: string;
+  type: TransferType;
+  direction: LedgerDirection;
+  amount: number;
+  balanceAfter: number;
+  narration: string | null;
+  postedAt: string;
+}
+
+export interface TransactionReceipt {
+  reference: string;
+  type: TransferType;
+  amount: number;
+  balance: number;
+  postedAt: string;
+}
+
+// --- Loan wire types ---
+
+export type LoanStatus =
+  | "APPLIED"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "DISBURSED"
+  | "CLOSED";
+export const LOAN_STATUSES: LoanStatus[] = [
+  "APPLIED",
+  "APPROVED",
+  "DISBURSED",
+  "CLOSED",
+  "REJECTED",
+  "CANCELLED",
+];
+export type InstallmentStatus = "PENDING" | "PARTIAL" | "PAID";
+
+export interface LoanInstallment {
+  installmentNo: number;
+  dueDate: string;
+  principalDue: number;
+  interestDue: number;
+  principalPaid: number;
+  interestPaid: number;
+  status: InstallmentStatus;
+}
+
+export interface LoanResponse {
+  id: number;
+  loanNo: string;
+  memberId: number;
+  accountId: number | null;
+  principal: number;
+  annualRatePercent: number;
+  termMonths: number;
+  interestMethod: string;
+  purpose: string | null;
+  status: LoanStatus;
+  totalInterest: number;
+  outstandingPrincipal: number;
+  outstandingInterest: number;
+  totalOutstanding: number;
+  rejectionReason: string | null;
+  disbursedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  schedule: LoanInstallment[];
+}

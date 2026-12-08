@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Users, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { Users, Landmark, Settings, Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { BrandMark } from "@/components/BrandMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,13 +18,14 @@ import { Alert, PageLoader } from "@/components/ui";
 const STAFF_ROLES = ["TELLER", "LOAN_OFFICER", "ADMIN", "AUDITOR"];
 
 interface NavItem {
-  href: "/members" | "/settings";
+  href: "/members" | "/loans" | "/settings";
   label: string;
   icon: LucideIcon;
 }
 
 const NAV: NavItem[] = [
   { href: "/members", label: "Members", icon: Users },
+  { href: "/loans", label: "Loans", icon: Landmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
