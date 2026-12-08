@@ -222,6 +222,8 @@ const BADGE_TONE: Record<string, StatusTone> = {
   CANCELLED: "neutral",
   PARTIAL: "warning",
   PAID: "success",
+  SUCCESS: "success",
+  FAILED: "danger",
 };
 
 const BADGE_CLASS: Record<StatusTone, string> = {
