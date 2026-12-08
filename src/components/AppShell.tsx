@@ -2,7 +2,7 @@
 
 // Authenticated staff chrome: a fixed sidebar (off-canvas drawer on small
 // screens) and a sticky navbar with a theme toggle and the signed-in staff
-// member. Guards its children — loader while auth resolves, redirect to /login
+// member. Guards its children - loader while auth resolves, redirect to /login
 // with no user, and a refusal for non-staff accounts (a plain MEMBER has no
 // business in the admin console).
 

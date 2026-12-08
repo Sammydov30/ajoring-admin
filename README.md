@@ -6,7 +6,7 @@ Its own git repository, deployed independently; it talks to the AjoRing API.
 > Runs in a **Node 20 container**, so the host Node version does not matter. Dev port is **3001**
 > (so it runs alongside the member web app on 3000).
 
-## Run it (Docker — recommended)
+## Run it (Docker - recommended)
 
 Start the backend first (`../backend`: `docker compose up --build`), then:
 

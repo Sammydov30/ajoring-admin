@@ -45,7 +45,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium text-fg">{value || "—"}</dd>
+      <dd className="mt-0.5 text-sm font-medium text-fg">{value || "-"}</dd>
     </div>
   );
 }
@@ -544,7 +544,7 @@ function MiniStatement({ accountId }: { accountId: number }) {
               <p className="tabular text-xs text-muted">{dateTime(l.postedAt)}</p>
             </div>
             <p className={`tabular text-sm font-bold ${credit ? "text-emerald-600 dark:text-emerald-400" : "text-fg"}`}>
-              {credit ? "+" : "−"}
+              {credit ? "+" : "-"}
               {naira(l.amount)}
             </p>
           </li>
@@ -560,8 +560,8 @@ function MemberDetailRoute() {
   return Number.isFinite(id) ? <MemberDetailBody id={id} /> : <Alert tone="error">Invalid member id.</Alert>;
 }
 
-// The Suspense boundary wraps everything that reads runtime URL data — both the
-// AppShell (usePathname) and the route (useParams) — so this dynamic route can
+// The Suspense boundary wraps everything that reads runtime URL data - both the
+// AppShell (usePathname) and the route (useParams) - so this dynamic route can
 // still be built; the shell and content stream in at request time.
 export default function MemberDetailPage() {
   return (

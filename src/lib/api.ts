@@ -192,7 +192,7 @@ export const staffApi = {
     return response.blob();
   },
 
-  // --- accounts & teller (milestones 3–4) ---
+  // --- accounts & teller (milestones 3-4) ---
 
   listMemberAccounts: (accessToken: string, memberId: number) =>
     request<PageResponse<AccountResponse>>(`/accounts/member/${memberId}`, { accessToken }),
