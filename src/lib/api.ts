@@ -238,6 +238,20 @@ export const staffApi = {
   disburseLoan: (accessToken: string, id: number, idempotencyKey: string) =>
     request<LoanResponse>(`/loans/${id}/disburse`, { method: "POST", accessToken, idempotencyKey }),
 
+  // --- withdrawals (request & approval workflow) ---
+
+  listWithdrawals: (accessToken: string, status: WithdrawalStatus | null, page: number) => {
+    const params = new URLSearchParams({ page: String(page), size: "20" });
+    if (status) params.set("status", status);
+    return request<PageResponse<WithdrawalResponse>>(`/withdrawals/all?${params.toString()}`, { accessToken });
+  },
+
+  approveWithdrawal: (accessToken: string, id: number, idempotencyKey: string) =>
+    request<WithdrawalResponse>(`/withdrawals/${id}/approve`, { method: "POST", accessToken, idempotencyKey }),
+
+  rejectWithdrawal: (accessToken: string, id: number, reason: string) =>
+    request<WithdrawalResponse>(`/withdrawals/${id}/reject`, { method: "POST", accessToken, body: { reason } }),
+
   // --- reports & audit (milestone 6) ---
 
   trialBalance: (accessToken: string) =>
@@ -376,6 +390,28 @@ export interface LoanResponse {
   closedAt: string | null;
   createdAt: string;
   schedule: LoanInstallment[];
+}
+
+// --- Withdrawal wire types ---
+
+export type WithdrawalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export const WITHDRAWAL_STATUSES: WithdrawalStatus[] = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"];
+
+export interface WithdrawalResponse {
+  id: number;
+  requestNo: string;
+  memberId: number;
+  accountId: number;
+  accountNo: string | null;
+  amount: number;
+  narration: string | null;
+  status: WithdrawalStatus;
+  autoApproved: boolean;
+  transferReference: string | null;
+  rejectionReason: string | null;
+  decidedBy: number | null;
+  decidedAt: string | null;
+  createdAt: string;
 }
 
 // --- Reports & audit wire types (milestone 6) ---
