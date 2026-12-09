@@ -483,6 +483,7 @@ export interface LoanPortfolioReport {
 export interface AuditLogResponse {
   id: number;
   actorUserId: number | null;
+  actorEmail: string | null;
   action: string;
   entityType: string;
   entityId: number | null;

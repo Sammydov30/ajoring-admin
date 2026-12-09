@@ -173,6 +173,12 @@ function MemberDetailBody({ id }: { id: number }) {
           <Detail label="BVN" value={member.bvnMasked} />
           <Detail label="Address" value={member.address} />
           <Detail label="Joined" value={new Date(member.createdAt).toLocaleString()} />
+          {member.reviewedAt && (
+            <Detail
+              label={`KYC ${member.kycStatus.toLowerCase()}`}
+              value={new Date(member.reviewedAt).toLocaleString()}
+            />
+          )}
         </dl>
       </Card>
 

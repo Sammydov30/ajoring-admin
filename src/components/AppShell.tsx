@@ -193,9 +193,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
             <ThemeToggle />
-            <span className="ml-1 hidden h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white sm:flex">
+            <Link
+              href="/settings"
+              aria-label="Your settings"
+              title={user.email}
+              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+              className="ml-1 hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white ring-offset-2 ring-offset-bg transition-shadow hover:ring-2 hover:ring-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:flex"
+            >
               {initials(user.email)}
-            </span>
+            </Link>
           </div>
         </header>
 

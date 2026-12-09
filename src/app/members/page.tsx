@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { KYC_STATUSES, staffApi, type KycStatus, type MemberResponse, type PageResponse } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -15,6 +16,7 @@ const FILTERS: Array<{ value: KycStatus | null; label: string }> = [
 
 function MembersBody() {
   const { authFetch } = useAuth();
+  const router = useRouter();
   const [status, setStatus] = useState<KycStatus | null>("PENDING");
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<MemberResponse> | null>(null);
@@ -103,7 +105,11 @@ function MembersBody() {
             </thead>
             <tbody className="divide-y divide-border">
               {data.content.map((m) => (
-                <tr key={m.id} className="hover:bg-surface-2">
+                <tr
+                  key={m.id}
+                  className="cursor-pointer hover:bg-surface-2"
+                  onClick={() => router.push(`/members/${m.id}`)}
+                >
                   <td className="px-6 py-3 font-medium text-fg">
                     {m.firstName} {m.lastName}
                   </td>
@@ -113,7 +119,11 @@ function MembersBody() {
                   </td>
                   <td className="px-6 py-3 text-muted">{new Date(m.createdAt).toLocaleDateString()}</td>
                   <td className="px-6 py-3 text-right">
-                    <Link href={`/members/${m.id}`} className="font-semibold text-brand-700 hover:underline">
+                    <Link
+                      href={`/members/${m.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-semibold text-brand-700 hover:underline"
+                    >
                       Review
                     </Link>
                   </td>

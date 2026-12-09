@@ -153,7 +153,9 @@ function AuditBody() {
                         {r.entityType}
                         {r.entityId != null && <span className="text-fg"> #{r.entityId}</span>}
                       </td>
-                      <td className="px-4 py-3 tabular text-muted">{r.actorUserId ?? "-"}</td>
+                      <td className="px-4 py-3 text-muted">
+                        {r.actorEmail ?? (r.actorUserId != null ? `User #${r.actorUserId}` : "System")}
+                      </td>
                       <td className="px-4 py-3 tabular text-muted">{r.ip ?? "-"}</td>
                     </tr>
                     {expanded && (
