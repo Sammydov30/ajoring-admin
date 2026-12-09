@@ -35,6 +35,7 @@ export type KycDocumentType =
 
 export interface MemberResponse {
   id: number;
+  publicId: string;
   memberNo: string;
   userId: number;
   firstName: string;
@@ -395,6 +396,7 @@ export interface LoanInstallment {
 
 export interface LoanResponse {
   id: number;
+  publicId: string;
   loanNo: string;
   memberId: number;
   accountId: number | null;

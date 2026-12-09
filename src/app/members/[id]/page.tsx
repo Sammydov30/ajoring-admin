@@ -169,6 +169,12 @@ function MemberDetailBody({ id }: { id: number }) {
       <Card className="p-6">
         <h2 className="text-base font-semibold text-fg">Profile</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">Reference</dt>
+            <dd className="tabular mt-0.5 text-sm font-medium text-fg select-all" title={member.publicId}>
+              {member.publicId}
+            </dd>
+          </div>
           <Detail label="Date of birth" value={member.dateOfBirth} />
           <Detail label="BVN" value={member.bvnMasked} />
           <Detail label="Address" value={member.address} />
