@@ -260,6 +260,21 @@ export const staffApi = {
   sendBroadcast: (accessToken: string, input: CreateBroadcastInput) =>
     request<BroadcastResponse>("/broadcasts", { method: "POST", accessToken, body: input }),
 
+  listScheduledBroadcasts: (accessToken: string) =>
+    request<ScheduledBroadcastResponse[]>("/broadcasts/scheduled", { accessToken }),
+
+  createScheduledBroadcast: (accessToken: string, input: CreateScheduledBroadcastInput) =>
+    request<ScheduledBroadcastResponse>("/broadcasts/scheduled", { method: "POST", accessToken, body: input }),
+
+  toggleScheduledBroadcast: (accessToken: string, id: number, active: boolean) =>
+    request<ScheduledBroadcastResponse>(`/broadcasts/scheduled/${id}/toggle?active=${active}`, {
+      method: "POST",
+      accessToken,
+    }),
+
+  deleteScheduledBroadcast: (accessToken: string, id: number) =>
+    request<void>(`/broadcasts/scheduled/${id}`, { method: "DELETE", accessToken }),
+
   // --- reports & audit (milestone 6) ---
 
   trialBalance: (accessToken: string) =>
@@ -508,6 +523,36 @@ export interface BroadcastResponse {
   category: NotificationCategory;
   audience: BroadcastAudience;
   recipientCount: number;
+  createdAt: string;
+}
+
+export type ScheduleType = "ONCE" | "ANNUAL";
+
+export const SCHEDULE_TYPES: ScheduleType[] = ["ONCE", "ANNUAL"];
+
+export interface CreateScheduledBroadcastInput {
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  audience: BroadcastAudience;
+  scheduleType: ScheduleType;
+  sendOn?: string; // for ONCE: ISO date (yyyy-MM-dd)
+  month?: number; // for ANNUAL: 1-12
+  day?: number; // for ANNUAL: 1-31
+}
+
+export interface ScheduledBroadcastResponse {
+  id: number;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  audience: BroadcastAudience;
+  scheduleType: ScheduleType;
+  sendOn: string | null;
+  sendMonth: number | null;
+  sendDay: number | null;
+  active: boolean;
+  lastSentOn: string | null;
   createdAt: string;
 }
 
