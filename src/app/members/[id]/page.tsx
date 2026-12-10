@@ -50,7 +50,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
   );
 }
 
-function MemberDetailBody({ id }: { id: number }) {
+function MemberDetailBody({ id }: { id: string }) {
   const { authFetch, user } = useAuth();
   const isAdmin = !!user?.roles.includes("ADMIN");
 
@@ -268,7 +268,7 @@ const TYPE_ICON: Record<AccountType, typeof Wallet> = {
 };
 
 /** Teller view of a member's accounts: balances, deposit/withdraw and statement. */
-function MemberAccounts({ memberId }: { memberId: number }) {
+function MemberAccounts({ memberId }: { memberId: string }) {
   const { authFetch, user } = useAuth();
   const canTransact = !!user?.roles.some((r) => r === "TELLER" || r === "ADMIN");
   const [accounts, setAccounts] = useState<AccountResponse[]>([]);
@@ -389,14 +389,14 @@ function AccountManager({
       {(open === "deposit" || open === "withdrawal") && (
         <TellerForm
           kind={open}
-          accountId={account.id}
+          accountId={account.publicId}
           onDone={async () => {
             setOpen(null);
             await onChanged();
           }}
         />
       )}
-      {open === "statement" && <MiniStatement accountId={account.id} />}
+      {open === "statement" && <MiniStatement accountId={account.publicId} />}
     </div>
   );
 }
@@ -407,7 +407,7 @@ function TellerForm({
   onDone,
 }: {
   kind: "deposit" | "withdrawal";
-  accountId: number;
+  accountId: string;
   onDone: () => Promise<void>;
 }) {
   const { authFetch } = useAuth();
@@ -490,7 +490,7 @@ function TellerForm({
   );
 }
 
-function MiniStatement({ accountId }: { accountId: number }) {
+function MiniStatement({ accountId }: { accountId: string }) {
   const { authFetch } = useAuth();
   const [lines, setLines] = useState<StatementLine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -568,8 +568,8 @@ function MiniStatement({ accountId }: { accountId: number }) {
 
 function MemberDetailRoute() {
   const params = useParams<{ id: string }>();
-  const id = Number(params.id);
-  return Number.isFinite(id) ? <MemberDetailBody id={id} /> : <Alert tone="error">Invalid member id.</Alert>;
+  const id = params.id;
+  return id ? <MemberDetailBody id={id} /> : <Alert tone="error">Invalid member id.</Alert>;
 }
 
 // The Suspense boundary wraps everything that reads runtime URL data - both the

@@ -160,23 +160,23 @@ export const staffApi = {
     return request<PageResponse<MemberResponse>>(`/members?${params.toString()}`, { accessToken });
   },
 
-  getMember: (accessToken: string, id: number) =>
+  getMember: (accessToken: string, id: string) =>
     request<MemberResponse>(`/members/${id}`, { accessToken }),
 
-  approve: (accessToken: string, id: number) =>
+  approve: (accessToken: string, id: string) =>
     request<MemberResponse>(`/members/${id}/approval`, { method: "POST", accessToken }),
 
-  reject: (accessToken: string, id: number, reason: string) =>
+  reject: (accessToken: string, id: string, reason: string) =>
     request<MemberResponse>(`/members/${id}/rejection`, {
       method: "POST",
       accessToken,
       body: { reason },
     }),
 
-  listDocuments: (accessToken: string, memberId: number) =>
+  listDocuments: (accessToken: string, memberId: string) =>
     request<KycDocumentResponse[]>(`/members/${memberId}/kyc-documents`, { accessToken }),
 
-  downloadDocument: async (accessToken: string, memberId: number, documentId: number): Promise<Blob> => {
+  downloadDocument: async (accessToken: string, memberId: string, documentId: number): Promise<Blob> => {
     let response: Response;
     try {
       response = await fetch(
@@ -195,15 +195,15 @@ export const staffApi = {
 
   // --- accounts & teller (milestones 3-4) ---
 
-  listMemberAccounts: (accessToken: string, memberId: number) =>
+  listMemberAccounts: (accessToken: string, memberId: string) =>
     request<PageResponse<AccountResponse>>(`/accounts/member/${memberId}`, { accessToken }),
 
-  statement: (accessToken: string, accountId: number, page = 0, size = 10) =>
+  statement: (accessToken: string, accountId: string, page = 0, size = 10) =>
     request<PageResponse<StatementLine>>(`/accounts/${accountId}/statement?page=${page}&size=${size}`, {
       accessToken,
     }),
 
-  deposit: (accessToken: string, accountId: number, amount: number, narration: string | null, idempotencyKey: string) =>
+  deposit: (accessToken: string, accountId: string, amount: number, narration: string | null, idempotencyKey: string) =>
     request<TransactionReceipt>(`/accounts/${accountId}/deposit`, {
       method: "POST",
       accessToken,
@@ -211,7 +211,7 @@ export const staffApi = {
       idempotencyKey,
     }),
 
-  withdraw: (accessToken: string, accountId: number, amount: number, narration: string | null, idempotencyKey: string) =>
+  withdraw: (accessToken: string, accountId: string, amount: number, narration: string | null, idempotencyKey: string) =>
     request<TransactionReceipt>(`/accounts/${accountId}/withdrawal`, {
       method: "POST",
       accessToken,
@@ -227,16 +227,16 @@ export const staffApi = {
     return request<PageResponse<LoanResponse>>(`/loans/all?${params.toString()}`, { accessToken });
   },
 
-  getLoan: (accessToken: string, id: number) =>
+  getLoan: (accessToken: string, id: string) =>
     request<LoanResponse>(`/loans/${id}`, { accessToken }),
 
-  approveLoan: (accessToken: string, id: number) =>
+  approveLoan: (accessToken: string, id: string) =>
     request<LoanResponse>(`/loans/${id}/approve`, { method: "POST", accessToken }),
 
-  rejectLoan: (accessToken: string, id: number, reason: string) =>
+  rejectLoan: (accessToken: string, id: string, reason: string) =>
     request<LoanResponse>(`/loans/${id}/reject`, { method: "POST", accessToken, body: { reason } }),
 
-  disburseLoan: (accessToken: string, id: number, idempotencyKey: string) =>
+  disburseLoan: (accessToken: string, id: string, idempotencyKey: string) =>
     request<LoanResponse>(`/loans/${id}/disburse`, { method: "POST", accessToken, idempotencyKey }),
 
   // --- withdrawals (request & approval workflow) ---
@@ -339,6 +339,7 @@ export type TransferType =
 
 export interface AccountResponse {
   id: number;
+  publicId: string;
   accountNo: string;
   type: AccountType;
   currency: string;

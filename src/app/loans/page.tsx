@@ -166,12 +166,12 @@ function LoanRow({
           <p className="tabular text-base font-bold text-fg">{naira(loan.totalOutstanding)}</p>
         </div>
       </button>
-      {expanded && <LoanDetail loanId={loan.id} onChanged={onChanged} />}
+      {expanded && <LoanDetail loanId={loan.publicId} onChanged={onChanged} />}
     </Card>
   );
 }
 
-function LoanDetail({ loanId, onChanged }: { loanId: number; onChanged: () => void }) {
+function LoanDetail({ loanId, onChanged }: { loanId: string; onChanged: () => void }) {
   const { authFetch, user } = useAuth();
   const roles = user?.roles ?? [];
   const canReview = roles.includes("LOAN_OFFICER") || roles.includes("ADMIN");

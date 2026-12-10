@@ -108,7 +108,7 @@ function MembersBody() {
                 <tr
                   key={m.id}
                   className="cursor-pointer hover:bg-surface-2"
-                  onClick={() => router.push(`/members/${m.id}`)}
+                  onClick={() => router.push(`/members/${m.publicId}`)}
                 >
                   <td className="px-6 py-3 font-medium text-fg">
                     {m.firstName} {m.lastName}
@@ -120,7 +120,7 @@ function MembersBody() {
                   <td className="px-6 py-3 text-muted">{new Date(m.createdAt).toLocaleDateString()}</td>
                   <td className="px-6 py-3 text-right">
                     <Link
-                      href={`/members/${m.id}`}
+                      href={`/members/${m.publicId}`}
                       onClick={(e) => e.stopPropagation()}
                       className="font-semibold text-brand-700 hover:underline"
                     >
